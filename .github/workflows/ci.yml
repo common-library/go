@@ -11,6 +11,11 @@ on:
       - "go.mod"
       - "go.sum"
       - ".github/workflows/ci.yml"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "docs/README.md"
+      - ".agent-guidelines.toml"
+      - ".agent-guidelines/**"
   pull_request:
     branches: ["main", "v*.*.*"]
     paths:
@@ -18,6 +23,11 @@ on:
       - "go.mod"
       - "go.sum"
       - ".github/workflows/ci.yml"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "docs/README.md"
+      - ".agent-guidelines.toml"
+      - ".agent-guidelines/**"
 
 jobs:
   build:
