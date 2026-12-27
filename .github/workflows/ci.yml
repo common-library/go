@@ -24,7 +24,7 @@ jobs:
     strategy:
       matrix:
         runner: ["ubuntu-24.04"]
-        go: ["1.27.0"]
+        go: ["1.27.5"]
       fail-fast: false
 
     permissions:

@@ -67,6 +67,18 @@ ecdsaKey.Generate(elliptic.P256())
 
 For maintaining existing DSA systems only.
 
+### Legacy SSH public keys
+
+`GetSsh` and `SetSsh` exchange existing 1024/160-bit `ssh-dss` keys in
+OpenSSH authorized_keys format. Import reads the first non-comment entry.
+Options and comments are metadata and are discarded. Never use this conversion
+to manage authorization rules.
+
+`GetSshPublicKey` and `SetSshPublicKey` use the legacy SSH public key wire
+format. The returned key can verify existing RFC 4253 signatures. These
+compatibility methods do not enable DSA negotiation or signing in SSH.
+Migrate to Ed25519 for new keys.
+
 ### Installation
 
 ```bash
