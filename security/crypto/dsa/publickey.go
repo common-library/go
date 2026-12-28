@@ -138,7 +138,7 @@ func (pub *PublicKey) SetPemAsn1(pemAsn1 string) error {
 //	// For legacy compatibility only
 //	sshKey, err := publicKey.GetSsh()
 func (pub *PublicKey) GetSsh() (string, error) {
-	if publicKey, err := ssh.NewPublicKey(&pub.publicKey); err != nil {
+	if publicKey, err := pub.GetSshPublicKey(); err != nil {
 		return "", err
 	} else {
 		return string(ssh.MarshalAuthorizedKey(publicKey)), nil
@@ -163,11 +163,11 @@ func (pub *PublicKey) GetSsh() (string, error) {
 //	publicKey := &dsa.PublicKey{}
 //	err := publicKey.SetSsh(string(sshData))
 func (pub *PublicKey) SetSsh(sshKey string) error {
-	if key, _, _, _, err := ssh.ParseAuthorizedKey([]byte(sshKey)); err != nil {
+	blob, err := authorizedDSAKey(sshKey)
+	if err != nil {
 		return err
-	} else {
-		return pub.SetSshPublicKey(key)
 	}
+	return pub.setSSHBlob(blob)
 }
 
 // GetSshPublicKey converts the public key to an ssh.PublicKey.
@@ -183,7 +183,10 @@ func (pub *PublicKey) SetSsh(sshKey string) error {
 //	// For legacy compatibility only
 //	sshPubKey, err := publicKey.GetSshPublicKey()
 func (pub *PublicKey) GetSshPublicKey() (ssh.PublicKey, error) {
-	return ssh.NewPublicKey(&pub.publicKey)
+	if pub == nil || !validSSHKey(&pub.publicKey) {
+		return nil, errSSHKey
+	}
+	return sshDSAKey{cloneKey(&pub.publicKey)}, nil
 }
 
 // SetSshPublicKey loads a public key from an ssh.PublicKey.
@@ -199,14 +202,12 @@ func (pub *PublicKey) GetSshPublicKey() (ssh.PublicKey, error) {
 // Example:
 //
 //	// For legacy compatibility only
-//	sshPubKey, _ := ssh.ParsePublicKey(sshKeyBytes)
+//	sshPubKey, _ := existingKey.GetSshPublicKey()
 //	publicKey := &dsa.PublicKey{}
 //	err := publicKey.SetSshPublicKey(sshPubKey)
 func (pub *PublicKey) SetSshPublicKey(publicKey ssh.PublicKey) error {
-	if key, err := ssh.ParsePublicKey(publicKey.Marshal()); err != nil {
-		return err
-	} else {
-		pub.publicKey = *key.(ssh.CryptoPublicKey).CryptoPublicKey().(*dsa.PublicKey)
-		return nil
+	if !isSSHDSA(publicKey) {
+		return errSSHKey
 	}
+	return pub.setSSHBlob(publicKey.Marshal())
 }

@@ -24,7 +24,7 @@ jobs:
     strategy:
       matrix:
         runner: ["ubuntu-24.04"]
-        go: ["1.27.0"]
+        go: ["1.27.5"]
       fail-fast: false
 
     permissions:
@@ -77,6 +77,19 @@ jobs:
 
       - name: Go Vulnerability Check
         run: govulncheck ./...
+
+      # Build the release used by storage/minio from its pinned source on this runner.
+      - name: Build local MinIO test image
+        run: |
+          context=$(mktemp -d "$RUNNER_TEMP/minio.XXXXXXXX")
+          CGO_ENABLED=0 GOBIN="$context" go install github.com/minio/minio@v0.0.0-20241213221912-68b004a48f41
+          docker build --load --network=none -t minio/minio:RELEASE.2024-12-13T22-19-12Z -f - "$context" <<'DOCKERFILE'
+          FROM scratch
+          ENV HOME=/tmp
+          WORKDIR /tmp
+          COPY minio /minio
+          ENTRYPOINT ["/minio"]
+          DOCKERFILE
 
       - name: Test
         run: go test -race -timeout=300s -parallel=4 -coverprofile=coverage.out -cover -v ./...
