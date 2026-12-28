@@ -3,7 +3,9 @@ package exporter_test
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -325,38 +327,26 @@ func TestExporterMetricsHandler(t *testing.T) {
 	err := registry.Register(collector)
 	require.NoError(t, err)
 
+	defer registry.Unregister(collector)
+
 	handler := promhttp.HandlerFor(registry, promhttp.HandlerOpts{})
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
 
-	server := &http.Server{
-		Addr:    ":18081",
-		Handler: handler,
-	}
-
-	go func() {
-		err := server.ListenAndServe()
-		if err != nil && err != http.ErrServerClosed {
-			t.Logf("Server error: %v", err)
-		}
-	}()
-
-	serverURL := "http://localhost:18081"
-	err = waitForServerReady(serverURL, 5*time.Second)
-	require.NoError(t, err, "Server should start successfully")
-
-	resp, err := http.Get(serverURL)
+	resp, err := server.Client().Get(server.URL)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	_, readErr := io.Copy(io.Discard, resp.Body)
+	closeErr := resp.Body.Close()
+	assert.NoError(t, readErr)
+	assert.NoError(t, closeErr)
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
-
 	assert.Contains(t, resp.Header.Get("Content-Type"), "text/plain")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	err = server.Shutdown(ctx)
+	err = server.Config.Shutdown(ctx)
 	assert.NoError(t, err)
-
-	registry.Unregister(collector)
 }
 
 func TestExporterErrorHandling(t *testing.T) {
